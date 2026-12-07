@@ -102,29 +102,34 @@ begin
     return new;
   end if;
 
-  if new.status is distinct from old.status then
-    if r = 'content_writer' and old.created_by = auth.uid()
-       and old.status in ('draft','rejected')
-       and new.status = 'pending_admin' then
-      new.submitted_at := now();
-    elsif r = 'admin' and old.status = 'pending_admin'
-       and new.status in ('pending_super_admin','rejected','draft') then
-      null;
-    elsif r = 'super_admin' and old.status = 'pending_super_admin'
-       and new.status in ('published','rejected','draft') then
-      if new.status = 'published' then new.published_at := now(); end if;
-    elsif r = 'super_admin' then
-      if new.status = 'published' then new.published_at := now(); end if;
-    else
-      raise exception 'You are not allowed to perform this workflow transition';
+  if r = 'content_writer' then
+    if old.created_by <> auth.uid() or new.created_by <> old.created_by then
+      raise exception 'You can only edit your own videos';
     end if;
-  end if;
-
-  if r = 'content_writer' and old.created_by <> auth.uid() then
-    raise exception 'You can only edit your own videos';
-  end if;
-  if r = 'content_writer' and old.status not in ('draft','rejected') then
-    raise exception 'This video is locked while awaiting review or after publication';
+    if old.status not in ('draft','rejected') then
+      raise exception 'This video is locked while awaiting review or after publication';
+    end if;
+    if new.status is distinct from old.status and new.status <> 'pending_admin' then
+      raise exception 'Writers may only submit drafts for Admin review';
+    end if;
+    if new.status = 'pending_admin' then new.submitted_at := now(); end if;
+  elsif r = 'admin' then
+    if old.status not in ('draft','pending_admin') then
+      raise exception 'Admins may only edit drafts or videos awaiting Admin review';
+    end if;
+    if new.created_by <> old.created_by then
+      raise exception 'Video ownership cannot be changed';
+    end if;
+    if new.status is distinct from old.status
+       and new.status not in ('pending_super_admin','rejected','draft') then
+      raise exception 'Admins cannot publish videos';
+    end if;
+  elsif r = 'super_admin' then
+    if new.status = 'published' and old.status is distinct from 'published' then
+      new.published_at := now();
+    end if;
+  else
+    raise exception 'An active staff account is required';
   end if;
   new.updated_at := now();
   new.updated_by := auth.uid();
@@ -147,10 +152,8 @@ create policy "profile_read_self_or_admin" on public.profiles
 for select to authenticated using (
   id = auth.uid() or public.current_app_role() in ('admin','super_admin')
 );
--- Role assignment is deliberately not exposed to browser clients.
-create policy "profile_update_self_name_only" on public.profiles
-for update to authenticated using (id = auth.uid())
-with check (id = auth.uid() and role = (select p.role from public.profiles p where p.id = auth.uid()));
+-- Profile roles are intentionally not writable from browser clients.
+-- Update staff display names and roles only from the trusted project dashboard/server.
 
 create policy "categories_public_read_active" on public.categories
 for select to anon, authenticated using (active = true or public.is_staff());
