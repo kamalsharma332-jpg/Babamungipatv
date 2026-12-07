@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081225">
+  <title>Baba Mungipa TV — Staff Dashboard</title>
+  <link rel="stylesheet" href="./src/staff-dashboard.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./index.html"><span class="brand-mark">🙏</span><span>Baba Mungipa <b>TV</b><small>STAFF CONTROL ROOM</small></span></a>
+    <div class="top-actions"><span id="role-chip" class="role-chip" hidden></span><button id="signout" class="btn btn-outline" hidden>Logout</button></div>
+  </header>
+  <main class="shell">
+    <section id="login-panel" class="login-wrap">
+      <div class="login-card">
+        <div class="login-icon">🔐</div>
+        <p class="eyebrow">SECURE STAFF ACCESS</p>
+        <h1>Staff Login</h1>
+        <p class="muted">केवल अधिकृत Content Writer, Admin और Super Admin के लिए।</p>
+        <form id="login-form">
+          <label>Email Address<input id="email" type="email" autocomplete="username" required placeholder="staff@example.com"></label>
+          <label>Password<input id="password" type="password" autocomplete="current-password" required placeholder="अपना password लिखें"></label>
+          <button class="btn btn-primary full" type="submit">Login to Dashboard</button>
+          <p id="login-error" class="error" role="alert"></p>
+        </form>
+        <p class="tiny">Staff अकाउंट प्रोजेक्ट Super Admin द्वारा Supabase Authentication में बनाया जाता है।</p>
+      </div>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="welcome">
+        <div><p class="eyebrow">BABA MUNGIPA TV</p><h1>Admin Dashboard</h1><p class="muted">वीडियो मैनेजमेंट और Approval Control</p></div>
+        <div class="user-box"><span class="user-dot"></span><div><b id="staff-name">Staff</b><small id="staff-role">Role</small></div></div>
+      </div>
+      <nav class="dash-tabs" aria-label="Dashboard sections">
+        <button class="dash-tab active" data-panel="add-panel">＋ Add Video</button>
+        <button class="dash-tab" data-panel="queue-panel" id="queue-tab">Approval Queue <span id="queue-count" class="count">0</span></button>
+        <button class="dash-tab" data-panel="mine-panel">My Videos</button>
+      </nav>
+
+      <section id="add-panel" class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">CONTENT STUDIO</p><h2>Add New Video</h2><p class="muted">YouTube वीडियो का URL जोड़ें। वीडियो पब्लिक ऐप में अंतिम Publish के बाद ही दिखेगा।</p></div><span class="step-label">STEP 01 / CONTENT</span></div>
+        <form id="video-form" class="video-form">
+          <label>Video Title<input id="video-title" required maxlength="160" placeholder="जैसे: बाबा मुंगीपा जी के दर्शन"></label>
+          <label>Category<select id="video-category" required><option value="">Loading categories…</option></select></label>
+          <label>YouTube Video URL<input id="video-url" type="url" required placeholder="https://www.youtube.com/watch?v=XXXXXXXXXXX"></label>
+          <label>Video Type<select id="video-type"><option value="normal">Normal Video</option><option value="live">Live Video</option></select></label>
+          <label class="wide">Description<textarea id="video-description" rows="3" placeholder="वीडियो के बारे में जानकारी…"></textarea></label>
+          <div class="form-footer wide"><p id="video-message" class="message" role="status"></p><button class="btn btn-primary" type="submit">Save Draft</button></div>
+        </form>
+      </section>
+
+      <section id="queue-panel" class="panel" hidden>
+        <div class="panel-heading"><div><p class="eyebrow">REVIEW & APPROVAL</p><h2>Approval Queue</h2><p class="muted">Role के अनुसार अगली कार्रवाई करें।</p></div><button id="refresh-queue" class="btn btn-outline">↻ Refresh</button></div>
+        <div id="queue-list" class="video-list"><p class="muted">Queue लोड हो रही है…</p></div>
+      </section>
+
+      <section id="mine-panel" class="panel" hidden>
+        <div class="panel-heading"><div><p class="eyebrow">CONTENT TRACKER</p><h2>My Videos</h2><p class="muted">आपके बनाए गए वीडियो और उनकी स्थिति।</p></div><button id="refresh-mine" class="btn btn-outline">↻ Refresh</button></div>
+        <div id="mine-list" class="video-list"><p class="muted">वीडियो लोड हो रहे हैं…</p></div>
+      </section>
+      <p id="global-message" class="message global-message" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="./src/staff-dashboard.js"></script>
+</body>
+</html>
