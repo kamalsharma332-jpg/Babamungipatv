@@ -9,7 +9,7 @@ export const supabase = createClient(
 export async function getPublishedVideos(categoryName = null) {
   let query = supabase
     .from('videos')
-    .select('id,title,description,youtube_url,youtube_video_id,video_type,featured,published_at,categories(name,slug)')
+    .select('id,title,description,youtube_url,youtube_video_id,video_type,featured,published_at,categories!inner(name,slug)')
     .eq('status', 'published')
     .order('published_at', { ascending: false });
   if (categoryName) query = query.eq('categories.name', categoryName);
