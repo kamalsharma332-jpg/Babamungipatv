@@ -199,10 +199,13 @@ $('video-form').addEventListener('submit', async event => {
     await loadMine();
     // Writers and admins submit their own draft via a dedicated safe update.
     if (data?.id) {
-      const submit = makeAction('Submit for Admin Review','btn btn-primary',async()=>{
-        const {error:submitError}=await supabase.from('videos').update({status:'pending_admin'}).eq('id',data.id);
+      const submitTarget = staff.role === 'admin' ? 'pending_super_admin' : 'pending_admin';
+      const submitLabel = staff.role === 'admin' ? 'Send to Super Admin' : 'Submit for Admin Review';
+      const submitAction = staff.role === 'admin' ? 'approved_by_admin' : 'submitted';
+      const submit = makeAction(submitLabel,'btn btn-primary',async()=>{
+        const {error:submitError}=await supabase.from('videos').update({status:submitTarget}).eq('id',data.id);
         if(submitError){setMessage('video-message',submitError.message,true);return;}
-        const {error:logError}=await supabase.from('approval_events').insert({video_id:data.id,actor_id:staff.id,action:'submitted'});
+        const {error:logError}=await supabase.from('approval_events').insert({video_id:data.id,actor_id:staff.id,action:submitAction});
         if(logError){setMessage('video-message','Submitted, but audit log failed: '+logError.message,true);return;}
         setMessage('video-message','वीडियो Admin Review के लिए भेज दिया गया।');
         await refreshAll();
