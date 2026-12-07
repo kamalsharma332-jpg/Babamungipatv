@@ -27,7 +27,7 @@ Workflow: Writer saves a draft and submits it (`pending_admin`) → Admin approv
 - Enable email confirmation and configure allowed redirect URLs before inviting staff.
 - The SQL enables Row Level Security (RLS). Review policies in a test project before adding real staff or production content.
 - YouTube links are metadata; this setup does not upload or re-host YouTube video files.
-- The public video feed is now wired to Supabase in `src/supabase.js` and `index.html`; it reads only rows with `status = published` and filters videos by the selected category. Staff auth and role-gated workflow helpers are in `src/staff-workflow.js`. A complete visual Admin dashboard is not yet included. The project owner must run the SQL below before the live app can load data.
+- The public video feed is now wired to Supabase in `src/supabase.js` and `index.html`; it reads only rows with `status = published` and filters videos by the selected category. Staff auth and role-gated workflow helpers are in `src/staff-workflow.js`. A visual staff dashboard is available at `staff.html`, with email/password login, role-aware draft submission, approval queue, publish/reject actions, and My Videos. Video uploads currently store YouTube URL/ID metadata; they do not upload raw video files to Storage. The project owner must run the SQL below before the live app can load data.
 
 ## 4. What to send back for integration
 Send only:
