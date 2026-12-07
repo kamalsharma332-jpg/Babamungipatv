@@ -9,12 +9,113 @@
 <section class="section"><div class="heading"><h2 id="title">Featured Videos</h2><small>SELECT A VIDEO TO PLAY</small></div><input class="search" placeholder="Search videos and categories..." oninput="render()"><div class="grid" id="grid"></div></section>
 <p class="note">YouTube video demo uses the link shared by the channel owner. Add official video IDs for remaining categories. Live TV and DD Free Dish require broadcaster-authorized stream/embed URLs; do not rebroadcast without permission.</p>
 </main></div>
-<script>
-const cats=['LIVE TV','Live Baba Mungipa Darshan','Live Baba Mungipa Aarti','LIVE Jagran And Bhandara','Live Tracking Videos','Live Fair Views','Live Kusti Dangal','Tosham Views','Tosham Hills Attraction','Nearby Attraction'];
-const vids=[['Baba Mungipa Darshan','🙏','Live Baba Mungipa Darshan','Yg8_LMNjM2M'],['Temple Views','🛕','Tosham Views',''],['Live Aarti','🪔','Live Baba Mungipa Aarti',''],['Jagran And Bhandara','🎵','LIVE Jagran And Bhandara',''],['Tracking Videos','📹','Live Tracking Videos',''],['Fair Views','🎡','Live Fair Views',''],['Kushti Dangal','🤼','Live Kusti Dangal',''],['Tosham Views','⛰️','Tosham Views',''],['Tosham Hills Attraction','🏞️','Tosham Hills Attraction',''],['Nearby Attractions','📍','Nearby Attraction','']];
-let active='LIVE TV';const nav=document.getElementById('tabs');cats.forEach((c,i)=>{let b=document.createElement('button');b.textContent=c;if(!i)b.className='active';b.onclick=()=>pick(c);nav.appendChild(b)});
-function pick(c){active=c;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.textContent===c));document.getElementById('title').textContent=c;render()}
-function render(){let q=document.querySelector('.search').value.toLowerCase();let a=vids.filter(v=>(active==='LIVE TV'||v[2]===active)&&(v[0]+' '+v[2]).toLowerCase().includes(q));document.getElementById('grid').innerHTML=a.map(v=>'<article class="card" onclick="play(\''+v[3]+'\',\''+v[0]+'\')"><div class="thumb">'+v[1]+'<span class="tag">'+(v[3]?'▶ VIDEO':'COMING SOON')+'</span></div><h3>'+v[0]+'</h3><p>'+v[2]+'</p></article>').join('')}
-function play(id,title){if(!id){alert('इस category का official video link अभी नहीं जोड़ा गया है।');return}document.getElementById('playing').textContent=title;document.getElementById('frame').src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0';document.getElementById('player').hidden=false;document.getElementById('player').scrollIntoView({behavior:'smooth'})}
-function closePlayer(){document.getElementById('frame').src='';document.getElementById('player').hidden=true}render();
+<script type="module">
+import { getActiveCategories, getPublishedVideos } from './src/supabase.js';
+
+let active = 'LIVE TV';
+let categories = [];
+let videos = [];
+let loadError = '';
+const nav = document.getElementById('tabs');
+const grid = document.getElementById('grid');
+const search = document.querySelector('.search');
+
+function showError(message) {
+  loadError = message;
+  render();
+}
+function renderTabs() {
+  nav.innerHTML = '';
+  categories.forEach(category => {
+    const button = document.createElement('button');
+    button.textContent = category.name;
+    button.classList.toggle('active', category.name === active);
+    button.addEventListener('click', () => pick(category.name));
+    nav.appendChild(button);
+  });
+}
+async function loadCategory(name) {
+  active = name;
+  document.getElementById('title').textContent = name;
+  document.querySelectorAll('.tabs button').forEach(button => {
+    button.classList.toggle('active', button.textContent === name);
+  });
+  grid.innerHTML = '<p class="note">वीडियो लोड हो रहे हैं…</p>';
+  try {
+    videos = await getPublishedVideos(name);
+    loadError = '';
+    render();
+  } catch (error) {
+    videos = [];
+    showError('Supabase से डेटा नहीं मिला। पहले Supabase SQL setup पूरा करें। (' + (error.message || 'Connection error') + ')');
+  }
+}
+function pick(name) { loadCategory(name); }
+function render() {
+  const q = search.value.trim().toLowerCase();
+  const filtered = videos.filter(video =>
+    (video.title + ' ' + (video.description || '')).toLowerCase().includes(q)
+  );
+  if (loadError) {
+    grid.innerHTML = '<p class="note"></p>';
+    grid.firstElementChild.textContent = loadError;
+    return;
+  }
+  if (!filtered.length) {
+    grid.innerHTML = '<p class="note">Is tab ke liye video abhi set nahi hua hai</p>';
+    return;
+  }
+  grid.innerHTML = '';
+  filtered.forEach(video => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    thumb.textContent = video.video_type === 'live' ? '🔴' : '🙏';
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = video.video_type === 'live' ? 'LIVE' : '▶ VIDEO';
+    thumb.appendChild(tag);
+    const title = document.createElement('h3');
+    title.textContent = video.title;
+    const description = document.createElement('p');
+    description.textContent = video.description || active;
+    card.append(thumb, title, description);
+    card.addEventListener('click', () => play(video.youtube_video_id, video.title));
+    grid.appendChild(card);
+  });
+}
+function play(id, title) {
+  if (!id) return;
+  document.getElementById('playing').textContent = title;
+  document.getElementById('frame').src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0';
+  document.getElementById('player').hidden = false;
+  document.getElementById('player').scrollIntoView({ behavior: 'smooth' });
+}
+function closePlayer() {
+  document.getElementById('frame').src = '';
+  document.getElementById('player').hidden = true;
+}
+window.closePlayer = closePlayer;
+
+search.addEventListener('input', render);
+
+async function initialize() {
+  try {
+    categories = await getActiveCategories();
+    renderTabs();
+    if (!categories.length) {
+      showError('Supabase में अभी कोई Active Category नहीं मिली। SQL schema और category seed चलाएँ।');
+      return;
+    }
+    active = categories.some(category => category.name === 'LIVE TV')
+      ? 'LIVE TV' : categories[0].name;
+    await loadCategory(active);
+  } catch (error) {
+    categories = [];
+    renderTabs();
+    showError('Supabase कनेक्शन/टेबल उपलब्ध नहीं हैं। Supabase SQL setup पूरा होने के बाद ऐप डेटा दिखाएगा। (' + (error.message || 'Connection error') + ')');
+  }
+}
+initialize();
 </script></body></html>
